@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts: Outfit (headings) and Inter (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS stylesheet link -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    
+    <!-- Lucide Icons for premium-looking modern stroke icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- Background glowing ambient circles for modern aesthetics -->
+    <div class="ambient-glow bg-glow-blue"></div>
+    <div class="ambient-glow bg-glow-purple"></div>
+    <div class="ambient-glow bg-glow-green"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation / Dashboard -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <div class="logo-icon-wrapper">
+                        <!-- Custom SVG Google Cloud BigQuery visual representation -->
+                        <svg class="bq-logo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2005/svg">
+                            <path d="M12 2L2 22h20L12 2z" fill="url(#bq-gradient)" />
+                            <circle cx="12" cy="14" r="3" fill="#ffffff" fill-opacity="0.9" />
+                            <defs>
+                                <linearGradient id="bq-gradient" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#4285F4" />
+                                    <stop offset="1" stop-color="#34A853" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
+                    <div class="logo-text">
+                        <span class="logo-title">BigQuery</span>
+                        <span class="logo-subtitle">Release Tracker</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sync / Refresh Section -->
+            <div class="sync-card">
+                <div class="sync-info">
+                    <span class="sync-label">Last Sync Status</span>
+                    <span class="sync-time" id="sync-time">Checking...</span>
+                </div>
+                <button id="btn-refresh" class="btn-refresh-primary" title="Refresh Release Notes">
+                    <i data-lucide="rotate-cw" class="icon-refresh"></i>
+                    <span>Sync Notes</span>
+                </button>
+            </div>
+
+            <!-- Search Section -->
+            <div class="search-box">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search updates... (Press '/')" autocomplete="off">
+                <button id="btn-clear-search" class="btn-clear" title="Clear Search" style="display: none;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <!-- Category Filter Menu -->
+            <div class="filter-section">
+                <h3 class="section-title">Categories</h3>
+                <nav class="filter-menu">
+                    <button class="filter-btn active" data-category="all">
+                        <div class="filter-btn-left">
+                            <i data-lucide="layers"></i>
+                            <span>All Updates</span>
+                        </div>
+                        <span class="badge badge-all" id="count-all">0</span>
+                    </button>
+                    <button class="filter-btn" data-category="Feature">
+                        <div class="filter-btn-left">
+                            <i data-lucide="sparkles" class="color-feature"></i>
+                            <span>Features</span>
+                        </div>
+                        <span class="badge badge-feature" id="count-feature">0</span>
+                    </button>
+                    <button class="filter-btn" data-category="Issue">
+                        <div class="filter-btn-left">
+                            <i data-lucide="alert-circle" class="color-issue"></i>
+                            <span>Issues</span>
+                        </div>
+                        <span class="badge badge-issue" id="count-issue">0</span>
+                    </button>
+                    <button class="filter-btn" data-category="Breaking">
+                        <div class="filter-btn-left">
+                            <i data-lucide="zap" class="color-breaking"></i>
+                            <span>Breaking</span>
+                        </div>
+                        <span class="badge badge-breaking" id="count-breaking">0</span>
+                    </button>
+                    <button class="filter-btn" data-category="Announcement">
+                        <div class="filter-btn-left">
+                            <i data-lucide="megaphone" class="color-announcement"></i>
+                            <span>Announcements</span>
+                        </div>
+                        <span class="badge badge-announcement" id="count-announcement">0</span>
+                    </button>
+                    <button class="filter-btn" data-category="Change">
+                        <div class="filter-btn-left">
+                            <i data-lucide="git-compare" class="color-change"></i>
+                            <span>Changes</span>
+                        </div>
+                        <span class="badge badge-change" id="count-change">0</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+                <span class="app-version">v1.1.0 &bull; Auto-Sync Hourly</span>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Alert Banner for errors/warnings -->
+            <div id="warning-banner" class="alert-banner" style="display: none;">
+                <i data-lucide="alert-triangle"></i>
+                <span id="warning-message"></span>
+                <button class="close-alert" onclick="document.getElementById('warning-banner').style.display='none'">&times;</button>
+            </div>
+
+            <!-- Feed Header -->
+            <header class="feed-header">
+                <div class="header-titles">
+                    <h1 id="feed-filter-title">All Release Notes</h1>
+                    <p id="feed-results-count">Loading updates from BigQuery feed...</p>
+                </div>
+                <div class="header-actions">
+                    <div class="view-toggles">
+                        <button class="view-btn active" id="btn-view-compact" title="Compact View">
+                            <i data-lucide="list"></i>
+                        </button>
+                        <button class="view-btn" id="btn-view-detailed" title="Detailed View">
+                            <i data-lucide="layout-grid"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Loading Skeleton (Simulated pulse effect while fetching) -->
+            <div id="loading-state" class="skeleton-container">
+                <div class="skeleton-date-group">
+                    <div class="skeleton-date-bar"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+                <div class="skeleton-date-group">
+                    <div class="skeleton-date-bar"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </div>
+
+            <!-- Empty State (No Search Results or Filter Results) -->
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <div class="empty-icon-wrapper">
+                    <i data-lucide="search-code"></i>
+                </div>
+                <h2>No Release Notes Found</h2>
+                <p>We couldn't find any updates matching your search query or selected category filter.</p>
+                <button id="btn-reset-filters" class="btn-secondary">Clear Filters & Search</button>
+            </div>
+
+            <!-- Release Notes Feed Timeline Container -->
+            <div id="notes-feed" class="notes-feed timeline-view" style="display: none;">
+                <!-- Dynamically populated via JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Twitter / X Share Composer Modal Overlay -->
+    <div id="composer-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card glassmorphic">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <div class="x-logo-icon">
+                        <svg viewBox="0 0 24 24" class="x-logo-svg" fill="currentColor">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                        </svg>
+                    </div>
+                    <h3>Post Update to X (Twitter)</h3>
+                </div>
+                <button id="btn-close-composer" class="btn-close-modal" title="Close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Update preview box -->
+                <div class="update-preview-box">
+                    <div class="preview-meta">
+                        <span id="composer-original-type" class="badge">Feature</span>
+                        <span id="composer-original-date" class="preview-date">June 15, 2026</span>
+                    </div>
+                    <p id="composer-original-text" class="preview-text">Use Gemini Cloud Assist to analyze your SQL queries...</p>
+                </div>
+
+                <!-- Template Selector -->
+                <div class="composer-section">
+                    <label class="field-label">Choose Tweet Template</label>
+                    <div class="template-selector">
+                        <button class="template-chip active" data-template="bulletin">
+                            <i data-lucide="megaphone" class="chip-icon"></i> Bulletin
+                        </button>
+                        <button class="template-chip" data-template="exciting">
+                            <i data-lucide="sparkles" class="chip-icon"></i> Exciting
+                        </button>
+                        <button class="template-chip" data-template="professional">
+                            <i data-lucide="briefcase" class="chip-icon"></i> Professional
+                        </button>
+                        <button class="template-chip" data-template="minimal">
+                            <i data-lucide="minus" class="chip-icon"></i> Minimal
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Textarea for editing -->
+                <div class="composer-section">
+                    <div class="textarea-header">
+                        <label for="tweet-textarea" class="field-label">Craft Your Post</label>
+                        <span id="char-counter" class="char-counter">0 / 280</span>
+                    </div>
+                    <div class="textarea-wrapper">
+                        <textarea id="tweet-textarea" rows="5" placeholder="Write your tweet here..."></textarea>
+                        <!-- Character count circular progress bar overlay -->
+                        <div class="progress-ring-container">
+                            <svg class="progress-ring" width="36" height="36">
+                                <circle class="progress-ring-bg" stroke="rgba(255,255,255,0.08)" stroke-width="3" fill="transparent" r="14" cx="18" cy="18" />
+                                <circle id="progress-ring-bar" class="progress-ring-bar" stroke="#3b82f6" stroke-width="3" fill="transparent" r="14" cx="18" cy="18" stroke-dasharray="87.96" stroke-dashoffset="87.96" />
+                            </svg>
+                        </div>
+                    </div>
+                    <span id="length-warning" class="length-warning-msg" style="display: none;">
+                        <i data-lucide="alert-triangle"></i> Text exceeds the X/Twitter limit of 280 characters.
+                    </span>
+                </div>
+
+                <!-- Smart Hashtags -->
+                <div class="composer-section">
+                    <label class="field-label">Add Popular Hashtags</label>
+                    <div class="hashtag-selector">
+                        <button class="tag-chip" data-hashtag="#BigQuery">#BigQuery</button>
+                        <button class="tag-chip" data-hashtag="#GoogleCloud">#GoogleCloud</button>
+                        <button class="tag-chip" data-hashtag="#GCP">#GCP</button>
+                        <button class="tag-chip" data-hashtag="#DataEngineering">#DataEngineering</button>
+                        <button class="tag-chip" data-hashtag="#GenerativeAI">#GenerativeAI</button>
+                        <button class="tag-chip" data-hashtag="#SQL">#SQL</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="btn-copy-tweet" class="btn-composer-secondary">
+                    <i data-lucide="copy"></i>
+                    <span>Copy Text</span>
+                </button>
+                <button id="btn-launch-tweet" class="btn-composer-primary">
+                    <svg viewBox="0 0 24 24" class="btn-x-icon" fill="currentColor">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Post to X</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast" style="display: none;">
+        <i id="toast-icon" data-lucide="check-circle"></i>
+        <span id="toast-message">Success! Text copied to clipboard.</span>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
